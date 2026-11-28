@@ -5,12 +5,13 @@
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <!-- The AppHost's own warnings (ASPIRE001 etc.) apply to code that builds its model -->
-    <NoWarn>$(NoWarn);ASPIRE001;ASPIRE010;NU1902;FS0057</NoWarn>
+    <NoWarn>$(NoWarn);ASPIRE001;ASPIRE010;FS0057</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="PublishModel.fs" />
     <Compile Include="PublishGraphTests.fs" />
+    <Compile Include="RunGraphTests.fs" />
   </ItemGroup>
 
   <ItemGroup>

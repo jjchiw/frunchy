@@ -7,7 +7,7 @@
 /// (018), plus Megafono, its gateway and its database when `Deploy:Federation` is on, which is the default (026).
 /// `aspire run` keeps the local platform. deploy/compose.yaml stays the self-hosted alternative.
 ///
-/// Aspire's F# support is partial: no Projects.* classes, so Frunchy is added by path, and
+/// Aspire's F# support is partial: no Projects.* classes, so Frunchy is added by path (AddDotnetProject), and
 /// FSharp.Aspire.Hosting.AppHost supplies the WithReference/WaitFor overloads F# lacks (no covariance).
 /// A connection string with a custom name has no F# overload either, so both apps get
 /// ConnectionStrings__Database from the database's ConnectionStringExpression.
@@ -174,7 +174,7 @@ let publishGraph (builder: IDistributedApplicationBuilder) (repoRoot: string) =
     // Frunchy is declared before Megafono and the gateway so they can point at its endpoint; it is wired to them
     // below. Behind Caravana's Traefik (10.99.0.1 on installer-made hosts, the address its forwarded headers come
     // from) when it has the domain itself, or behind the gateway when federating.
-    let frunchyBase = builder.AddProject("frunchy", Path.Combine(repoRoot, "FrunchyBackend.fsproj"))
+    let frunchyBase = builder.AddDotnetProject("frunchy", Path.Combine(repoRoot, "FrunchyBackend.fsproj"))
 
     // Federation (feature 026): Megafono's database, Megafono and the gateway. Megafono's second port (8081, the
     // internal API Frunchy calls) has no domain; on Caravana its bearer token is its only lock.
@@ -289,7 +289,8 @@ let publishGraph (builder: IDistributedApplicationBuilder) (repoRoot: string) =
         |> ignore
 
 /// The local platform (feature 014), unchanged: what `aspire run` and `dotnet run --project AppHost` start.
-let private runGraph (builder: IDistributedApplicationBuilder) (repoRoot: string) =
+/// Public so the AppHost tests can build the model without running anything.
+let runGraph (builder: IDistributedApplicationBuilder) (repoRoot: string) =
     // Parameters (user secrets "Parameters:<name>"); the two shared secrets are generated once and persisted
     let token = builder.AddParameter("megafono-token", generated (), secret = true, persist = true)
     let webhookSecret = builder.AddParameter("megafono-webhook-secret", generated (), secret = true, persist = true)
@@ -376,7 +377,7 @@ let private runGraph (builder: IDistributedApplicationBuilder) (repoRoot: string
     let megafonoDb = pg.AddDatabase("megafono-db", "megafono")
 
     // Frunchy is declared first so Megafono and the gateway can point at its endpoint; it is wired to them below
-    let frunchy = builder.AddProject("frunchy", Path.Combine(repoRoot, "FrunchyBackend.fsproj"))
+    let frunchy = builder.AddDotnetProject("frunchy", Path.Combine(repoRoot, "FrunchyBackend.fsproj"))
 
     let megafonoBase =
         if useImage then

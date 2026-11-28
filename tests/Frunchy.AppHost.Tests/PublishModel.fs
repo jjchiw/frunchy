@@ -9,8 +9,9 @@ open System.Linq
 open System.Reflection
 open Aspire.Hosting
 open Aspire.Hosting.ApplicationModel
+open Aspire.Hosting.Dotnet
 
-/// The repository root: the AppHost only uses it to point AddProject at FrunchyBackend.fsproj
+/// The repository root: the AppHost only uses it to point AddDotnetProject at FrunchyBackend.fsproj
 let repoRoot = Path.GetFullPath(Path.Combine(__SOURCE_DIRECTORY__, "..", ".."))
 
 /// The master key every test shares: base64 of 32 zero bytes, an obvious fake
@@ -52,10 +53,30 @@ let buildGraph (overrides: (string * string) list) =
     Frunchy.AppHost.publishGraph builder repoRoot
     builder
 
+/// A run-mode builder (what `aspire run` starts) holding the run graph's settings and then `overrides`. The model is
+/// only built, never started: no Docker and no real secret.
+let runBuilder (overrides: (string * string) list) =
+    let builder = DistributedApplication.CreateBuilder(DistributedApplicationOptions(Args = [||]))
+
+    let defaults =
+        [ "Parameters:megafono-master-key", fakeMasterKey
+          "Megafono:ImageTag", "0.2.0"
+          "Umbral:Enabled", "true"
+          "Umbral:ImageTag", "0.3.0" ]
+
+    let merged =
+        let overridden = overrides |> List.map fst |> Set.ofList
+        (defaults |> List.filter (fun (key, _) -> not (overridden.Contains key))) @ overrides
+
+    for key, value in merged do
+        builder.Configuration[key] <- value
+
+    builder
+
 /// The services of the Caravana app: every project and container (a Postgres server is a container)
 let services (builder: IDistributedApplicationBuilder) =
     builder.Resources
-    |> Seq.filter (fun r -> r :? ProjectResource || r :? ContainerResource)
+    |> Seq.filter (fun r -> r :? DotnetProjectResource || r :? ContainerResource)
     |> Seq.toList
 
 let service (builder: IDistributedApplicationBuilder) (name: string) =
