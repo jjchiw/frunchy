@@ -8,6 +8,19 @@ open System.Net.Http
 open System.Text.RegularExpressions
 open System.Threading.Tasks
 
+/// A test app on a fixed `TimeProvider` (e.g. 2026-10-16) sets `expires` from that clock, but `CookieContainer`
+/// checks it against the real one, so once the real date passes it (a 30-day session issued "on" 2026-10-16 expired
+/// on 2026-11-15) the jar silently drops the cookie and the browser is signed out. A cookie that still has a value
+/// but an `expires` already in the real past came from such a clock: keep it as a session cookie (no `expires`).
+/// A deletion (empty value, ASP.NET's 1970 date) is untouched, and so is every cookie on the real clock.
+let private keepFixedClockCookie (setCookie: string) =
+    let expires = Regex.Match(setCookie, @";\s*expires=([^;]*)", RegexOptions.IgnoreCase)
+    let value = Regex.Match(setCookie, @"^[^=;]+=([^;]*)").Groups[1].Value
+
+    match DateTimeOffset.TryParse expires.Groups[1].Value with
+    | true, at when expires.Success && value <> "" && at < DateTimeOffset.UtcNow -> setCookie.Remove(expires.Index, expires.Length)
+    | _ -> setCookie
+
 type private CookieHandler(inner: HttpMessageHandler, jar: CookieContainer) =
     inherit DelegatingHandler(inner)
 
@@ -26,7 +39,7 @@ type private CookieHandler(inner: HttpMessageHandler, jar: CookieContainer) =
             match response.Headers.TryGetValues "Set-Cookie" with
             | true, values ->
                 for value in values do
-                    jar.SetCookies(request.RequestUri, value)
+                    jar.SetCookies(request.RequestUri, keepFixedClockCookie value)
             | _ -> ()
 
             return response
