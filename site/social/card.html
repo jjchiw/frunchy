@@ -1,0 +1,75 @@
+<!doctype html>
+<!--
+  The picture a chat or social app shows beside a link to the documentation
+  (og:image), 1200 by 630. It is the source of public/og.png: "The link preview"
+  in site/README.md says how the PNG is made from it. The fonts are the ones the
+  site bundles, read from node_modules (run `npm ci` first).
+
+  One card: the app's dark surface, flat, no gradient and no screenshot. The mark
+  at the left, the name and one line at the right, margins of at least 80px, and
+  big enough to read as a 300px thumbnail.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Frunchy: link preview card</title>
+<style>
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 800;
+  src: url('../node_modules/@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-800-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Figtree';
+  font-weight: 600;
+  src: url('../node_modules/@fontsource/figtree/files/figtree-latin-600-normal.woff2') format('woff2');
+}
+html, body { margin: 0; }
+body {
+  width: 1200px;
+  height: 630px;
+  box-sizing: border-box;
+  padding: 0 96px;
+  display: flex;
+  align-items: center;
+  gap: 72px;
+  background: #13111a;  /* Theme.fs: surface, dark */
+  color: #f1ece4;       /* on-surface */
+}
+svg { width: 280px; height: 280px; flex: none; }
+.name {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-weight: 800;
+  font-size: 120px;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+.line {
+  margin: 28px 0 0;
+  font-family: 'Figtree', sans-serif;
+  font-weight: 600;
+  font-size: 44px;
+  line-height: 56px;
+  color: #d2cabe;       /* on-surface-variant */
+}
+</style>
+</head>
+<body>
+  <!-- design/brand/frunchy-mark.svg, in the dark colours the file already has. -->
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+    <g transform="rotate(-14 6 15)">
+      <rect x="6" y="9" width="35" height="7" rx="2" fill="#ffb547"/>
+      <path d="M14 9 L11 16 M23 9 L20 16 M32 9 L29 16" stroke="#13111a" stroke-width="2.6" stroke-linecap="square"/>
+    </g>
+    <path d="M6 18 H40 M6 18 V42 H11" stroke="#ffb547" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="14" y="31" width="4" height="11" rx="1" fill="#ffb547"/>
+    <rect x="21" y="26" width="4" height="16" rx="1" fill="#e0942a"/>
+    <rect x="28" y="21" width="4" height="21" rx="1" fill="#e0942a"/>
+    <rect x="35" y="23" width="4" height="19" rx="1" fill="#ff6fa8"/>
+  </svg>
+  <div>
+    <div class="name">Frunchy</div>
+    <p class="line">Docs for running<br>your own instance</p>
+  </div>
+</body>
+</html>

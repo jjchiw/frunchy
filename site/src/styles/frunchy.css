@@ -1,0 +1,264 @@
+/*
+ * Frunchy's "Night Broadcast" look, worn through Starlight's custom properties
+ * and nothing else: warm dark surfaces and amber for the person the page is
+ * about, in the dark theme; warm paper and a deep amber in the light one. Layout,
+ * spacing and components are Starlight's.
+ *
+ * Two parts:
+ *
+ *   1. TOKENS. The app's own custom properties (--color-surface ...), with the
+ *      values copied from Views/Theme.fs: `colors` for dark, `lightColors` for
+ *      light, plus the three fill tokens (primary-fill, secondary-fill,
+ *      tertiary-fill). This is the only place in this file where a hex colour is
+ *      allowed. scripts/check-tokens.mjs runs before every build and fails, listing
+ *      each difference, when a value here differs from Theme.fs or is missing. So
+ *      to change a colour you change Theme.fs and then this block, never only this.
+ *
+ *   2. THE MAPPING of Starlight's variables onto those tokens, with no hex in it.
+ *      Starlight's gray scale keeps its names in both themes and its values flip
+ *      (white is the darkest step in the light theme), so one mapping serves both:
+ *      each step is the token of its role.
+ *
+ * "Fill" tokens are for solid areas (the current sidebar entry, aside borders,
+ * tints). The role tokens (primary, secondary, tertiary) are for text, links,
+ * borders and the focus ring: on light they are deeper, to read as text.
+ */
+
+/* Only the weights the app uses: Figtree 400/600/700, Bricolage Grotesque 600 to
+   800, IBM Plex Mono 500/600, Latin only. Bundled into dist/ by the build, so the
+   site never asks another host for a font. */
+@import '@fontsource/figtree/latin-400.css';
+@import '@fontsource/figtree/latin-600.css';
+@import '@fontsource/figtree/latin-700.css';
+@import '@fontsource/bricolage-grotesque/latin-600.css';
+@import '@fontsource/bricolage-grotesque/latin-700.css';
+@import '@fontsource/bricolage-grotesque/latin-800.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource/ibm-plex-mono/latin-600.css';
+
+/* ------------------------------------------------------------------------- */
+/* 1. Tokens: copied from Views/Theme.fs, checked by scripts/check-tokens.mjs. */
+/* ------------------------------------------------------------------------- */
+
+/* Theme.colors, and the fill tokens, which are the dark roles' own values. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-surface: #13111a;
+  --color-surface-container-lowest: #0d0b12;
+  --color-surface-container-low: #1a1722;
+  --color-surface-container: #1e1a27;
+  --color-surface-container-high: #2a2435;
+  --color-surface-container-highest: #352e42;
+  --color-on-surface: #f1ece4;
+  --color-on-surface-variant: #d2cabe;
+  --color-outline: #9b9286;
+  --color-outline-variant: #4a4255;
+  --color-primary: #ffb547;
+  --color-on-primary: #2a1700;
+  --color-primary-container: #e0942a;
+  --color-primary-fixed: #ffd08a;
+  --color-secondary: #ff6fa8;
+  --color-secondary-container: #5c2342;
+  --color-tertiary: #c9bcff;
+  --color-error: #ff9b85;
+  --color-on-error: #4a0b00;
+  --color-error-container: #8c1d0e;
+  --color-on-error-container: #ffdad3;
+  --color-primary-fill: #ffb547;
+  --color-secondary-fill: #ff6fa8;
+  --color-tertiary-fill: #c9bcff;
+}
+
+/* Theme.lightColors and Theme.lightFillColors. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-surface: #efe8dd;
+  --color-surface-container-lowest: #e8e0d3;
+  --color-surface-container-low: #fdfaf5;
+  --color-surface-container: #f6f1e9;
+  --color-surface-container-high: #e7dfd2;
+  --color-surface-container-highest: #ddd3c4;
+  --color-on-surface: #1f1a24;
+  --color-on-surface-variant: #4c4554;
+  --color-outline: #6b6155;
+  --color-outline-variant: #c8bba8;
+  --color-primary: #854700;
+  --color-on-primary: #2a1700;
+  --color-primary-container: #d98a0b;
+  --color-primary-fixed: #e8920f;
+  --color-secondary: #9c1655;
+  --color-secondary-container: #f9dfe9;
+  --color-tertiary: #5636b8;
+  --color-error: #a1230f;
+  --color-on-error: #ffffff;
+  --color-error-container: #fbe0d8;
+  --color-on-error-container: #5c1007;
+  --color-primary-fill: #f5a623;
+  --color-secondary-fill: #e85a94;
+  --color-tertiary-fill: #9d86ee;
+}
+
+/* ------------------------------------------------------------------------- */
+/* 2. The mapping: Starlight's variables, from the tokens above. No hex here. */
+/* ------------------------------------------------------------------------- */
+
+:root {
+  /* The app's three faces: Figtree for text, Bricolage Grotesque for headings,
+     IBM Plex Mono for code. */
+  --sl-font: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --sl-font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', monospace;
+  --fr-font-display: 'Bricolage Grotesque', 'Figtree', ui-sans-serif, system-ui, sans-serif;
+
+  /* One heading scale at every width. Starlight sets larger sizes from 50em up
+     (in its own layer, so this unlayered rule wins at both). */
+  --sl-text-h1: 2.5rem;
+  --sl-text-h2: 1.75rem;
+  --sl-text-h3: 1.375rem;
+  --sl-text-h4: 1.125rem;
+
+  /* The gray scale, by role (the same names in both themes; the tokens flip). */
+  --sl-color-black: var(--color-surface); /* the page */
+  --sl-color-gray-6: var(--color-surface-container-low); /* raised panels, inline code */
+  --sl-color-gray-7: var(--color-surface-container-low); /* the light theme's header step */
+  --sl-color-gray-5: var(--color-outline-variant); /* borders, hairlines */
+  --sl-color-gray-4: var(--color-outline); /* muted meta text */
+  --sl-color-gray-3: var(--color-outline);
+  --sl-color-gray-2: var(--color-on-surface-variant); /* body text */
+  --sl-color-gray-1: var(--color-on-surface); /* headings, strong text */
+  --sl-color-white: var(--color-on-surface);
+
+  /* The header is the page's own surface with a hairline under it, like the
+     app's header, and the sidebar is not a card either. */
+  --sl-color-bg-nav: var(--color-surface);
+  --sl-color-bg-sidebar: var(--color-surface);
+  --sl-color-bg-inline-code: var(--sl-color-gray-6);
+  --sl-color-hairline: var(--color-outline-variant);
+  --sl-color-hairline-light: var(--color-outline-variant);
+  --sl-color-hairline-shade: var(--color-outline-variant);
+
+  /* Solid accent areas (a banner, a primary button): the amber fill. */
+  --sl-color-bg-accent: var(--color-primary-fill);
+  --sl-color-text-invert: var(--color-on-primary);
+
+  /* Asides. Starlight names them by hue: note and tip use blue and purple,
+     caution orange and danger red. Here note and tip are lilac (tertiary),
+     caution is rose (secondary) and danger is coral (error). Never amber: amber
+     is the person the page is about, not a warning. Each -low tint is the role's
+     fill over the surface; the border is the fill, the title and links the role. */
+  --sl-color-blue-high: var(--color-tertiary);
+  --sl-color-blue: var(--color-tertiary-fill);
+  --sl-color-blue-low: color-mix(in srgb, var(--color-tertiary-fill) 14%, var(--color-surface));
+  --sl-color-purple-high: var(--color-tertiary);
+  --sl-color-purple: var(--color-tertiary-fill);
+  --sl-color-purple-low: color-mix(in srgb, var(--color-tertiary-fill) 14%, var(--color-surface));
+  --sl-color-orange-high: var(--color-secondary);
+  --sl-color-orange: var(--color-secondary-fill);
+  --sl-color-orange-low: color-mix(in srgb, var(--color-secondary-fill) 14%, var(--color-surface));
+  --sl-color-red-high: var(--color-error);
+  --sl-color-red: var(--color-error);
+  --sl-color-red-low: color-mix(in srgb, var(--color-error) 14%, var(--color-surface));
+}
+
+/* The accent differs by theme. Dark: amber text on dark, the fill for solid
+   areas. Light: the deep amber is the text, so it is the accent itself. */
+:root[data-theme='dark'] {
+  --sl-color-accent-high: var(--color-primary);
+  --sl-color-accent: var(--color-primary-fill);
+  --sl-color-accent-low: color-mix(in srgb, var(--color-primary-fill) 16%, var(--color-surface));
+  /* Links and the current table-of-contents entry are the accent as text. */
+  --sl-color-text-accent: var(--color-primary);
+}
+:root[data-theme='light'] {
+  --sl-color-accent: var(--color-primary);
+  --sl-color-accent-high: var(--color-on-primary);
+  --sl-color-accent-low: color-mix(in srgb, var(--color-primary-fill) 18%, var(--color-surface-container-low));
+  --sl-color-text-accent: var(--color-primary);
+}
+
+/* Headings in the display face, with the app's tracking. The page title is
+   h1#_top. h4 stays in the text face (Figtree), bold. */
+main h1,
+#_top,
+.sl-markdown-content :is(h1, h2, h3) {
+  font-family: var(--fr-font-display);
+}
+main h1,
+#_top {
+  font-size: var(--sl-text-h1);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.sl-markdown-content h2 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.sl-markdown-content h3 {
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.sl-markdown-content h4 {
+  font-family: var(--sl-font);
+  font-weight: 700;
+}
+
+/* Code in Plex Mono at its lightest loaded weight. */
+code,
+kbd,
+samp,
+pre {
+  font-weight: 500;
+}
+
+/* The site title is the wordmark: the display face, in the text colour. */
+.site-title {
+  font-family: var(--fr-font-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--sl-color-white);
+  /* Starlight sizes the title from --sl-text-h4, which the heading scale above lowers; keep its
+     own sizes (1.25rem, 1.5rem from 50em) so the wordmark doesn't shrink with the headings. */
+  font-size: 1.25rem;
+}
+@media (min-width: 50em) {
+  .site-title {
+    font-size: 1.5rem;
+  }
+}
+/* The mark at about the wordmark's line height. */
+.site-title img {
+  height: 1.75rem;
+  width: auto;
+}
+
+/* The current page in the sidebar: the amber fill with its own text colour, in
+   both themes (Starlight's default is the accent text colour as a background). */
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover,
+.sidebar-content a[aria-current='page']:focus {
+  background-color: var(--color-primary-fill);
+  color: var(--color-on-primary);
+  font-weight: 600;
+}
+
+/* What the app does everywhere: a focus ring in the role colour, a selection tint
+   from the fill, quiet scrollbars and a link underline set 3px off the text. */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+::selection {
+  background: color-mix(in srgb, var(--color-primary-fill) 30%, transparent);
+  color: var(--color-on-surface);
+}
+* {
+  scrollbar-color: var(--color-surface-container-highest) var(--color-surface);
+}
+a {
+  text-underline-offset: 3px;
+}
+
+/* The search field's focus ring would otherwise be the browser's own blue. */
+#starlight__search .pagefind-ui__search-input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
