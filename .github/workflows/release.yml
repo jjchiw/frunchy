@@ -30,6 +30,9 @@
 #     on a dispatch, so without the branch rule the deploy job is refused there. The Bella trust domain's
 #     `environment = production` claim doesn't change: the claim is the environment's name, not the ref.
 name: Release
+# The run's title in the Actions list: "Release 0.9.1" from Run workflow (the version typed), "Release v0.9.1" from a
+# pushed tag (the tag's name). Evaluated when the run starts, so earlier runs keep their old title.
+run-name: Release ${{ inputs.version || github.ref_name }}
 
 on:
   push:
