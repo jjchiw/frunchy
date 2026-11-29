@@ -1,7 +1,9 @@
 {
   "detector": {
     "ignoreRules": [],
-    "ignoreFiles": [],
+    "ignoreFiles": [
+      "design/**"
+    ],
     "ignoreValues": [
       {
         "rule": "overused-font",
