@@ -138,7 +138,15 @@ function plainText(text) {
 }
 
 // GitHub's alert types and the Starlight aside each becomes.
-const ALERTS = { NOTE: 'note', IMPORTANT: 'note', TIP: 'tip', WARNING: 'caution', CAUTION: 'danger' };
+// GitHub alert type -> [Starlight aside type, title]. The title is the word GitHub shows on the same
+// Markdown, so a box reads the same in both places (Starlight's defaults would say Caution and Danger).
+const ALERTS = {
+  NOTE: ['note', 'Note'],
+  IMPORTANT: ['note', 'Important'],
+  TIP: ['tip', 'Tip'],
+  WARNING: ['caution', 'Warning'],
+  CAUTION: ['danger', 'Caution'],
+};
 const ALERT_MARKER = /^(\s*)>\s*\[!([^\]]*)\]\s*$/;
 const QUOTE_LINE = /^(\s*)>[ \t]?(.*)$/;
 
@@ -173,7 +181,8 @@ function alertsToAsides(rel, lines) {
       continue;
     }
     const indent = m[1];
-    out.push(plain(line, `${indent}:::${ALERTS[type]}`));
+    const [aside, title] = ALERTS[type];
+    out.push(plain(line, `${indent}:::${aside}[${title}]`));
     let j = i + 1;
     for (; j < lines.length; j++) {
       const next = lines[j];
