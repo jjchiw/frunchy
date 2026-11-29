@@ -1,0 +1,24 @@
+{
+  "name": "frunchy-docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "collect": "node scripts/collect.mjs",
+    "check-tokens": "node scripts/check-tokens.mjs",
+    "dev": "node scripts/collect.mjs && astro dev",
+    "build": "node scripts/check-tokens.mjs && node scripts/collect.mjs && astro build && node scripts/check-dist.mjs",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.42.10",
+    "@fontsource/bricolage-grotesque": "5.3.0",
+    "@fontsource/figtree": "5.3.0",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "astro": "7.4.10",
+    "starlight-links-validator": "0.27.0"
+  }
+}

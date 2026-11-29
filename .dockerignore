@@ -17,6 +17,8 @@ AppHost/
 specs/
 design/
 docs/
+# The documentation site (Astro, Node) is built by .github/workflows/pages.yml, never in this image
+site/
 deploy/
 TestResults/
 # Full personal Crunchyroll captures and secrets must never enter an image

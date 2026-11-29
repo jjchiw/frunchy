@@ -4,10 +4,13 @@
 # release.yml calls this workflow before it builds an image, so a tag never publishes untested code.
 name: CI
 
+# Docs-only changes (site/, docs/run/) skip the .NET suite; release.yml's workflow_call below is unaffected.
 on:
   push:
     branches: ["**"] # tags are left to release.yml, which runs these same tests itself
+    paths-ignore: ["site/**", "docs/run/**"]
   pull_request:
+    paths-ignore: ["site/**", "docs/run/**"]
   workflow_call:
     inputs:
       ref:

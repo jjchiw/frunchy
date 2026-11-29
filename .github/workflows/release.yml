@@ -19,7 +19,7 @@
 # Every later job takes the version and the tag from the outputs of `changelog` (never from GITHUB_REF_NAME, which is
 # `main` on a dispatch) and checks out the tag, so it builds exactly the tagged commit.
 #
-# To turn the deploy on (docs/deploy-caravana.md, "Deploying from a tag"):
+# To turn the deploy on (docs/maintainers/releasing.md, "Releasing (and deploying from a tag)"):
 #   - Bella Baxter, project frunchy, environment production: every deploy parameter as a Parameters__<name> key, and a
 #     trust domain for GitHub (issuer https://token.actions.githubusercontent.com, role Consumer, claim rules
 #     repository_id = this repository's numeric id and environment = production).

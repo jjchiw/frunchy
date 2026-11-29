@@ -6,6 +6,10 @@
 
 A social stats platform for anime: automatic watch history, statistics, and community, open to the fediverse. The most valuable asset is the accumulated watch history - the anime DNA that no competitor can easily reconstruct once users start using the platform.
 
+## Run your own Frunchy
+
+Frunchy is built to be self-hosted. The documentation site at [jjchiw.github.io/frunchy](https://jjchiw.github.io/frunchy/) explains how to run it, configure it, operate it and optionally join the fediverse. There are three ways to install it: the [quick start](https://jjchiw.github.io/frunchy/quick-start/) with Docker Compose, [Caravana](https://jjchiw.github.io/frunchy/install/caravana/), or [locally](https://jjchiw.github.io/frunchy/install/local/) from a checkout. The rest of this README is for people working on the code.
+
 ## Architecture
 
 ### Core Principle
@@ -234,7 +238,7 @@ A provider's redirect URI under the AppHost is the gateway's: `http://localhost:
 
 ### Deploy to Caravana
 
-The same AppHost deploys Frunchy and its Postgres to [Caravana](https://github.com/Cosmic-Chimps/caravana) with `aspire deploy` (publish mode builds its own graph: Frunchy, its Postgres and, with federation on by default, Megáfono, its gateway and its database; `Deploy:Federation=false` keeps the first two only). The parameters, the registry login and the one-time Caravana and Umbral setup are in [docs/deploy-caravana.md](docs/deploy-caravana.md).
+The same AppHost deploys Frunchy and its Postgres to [Caravana](https://github.com/Cosmic-Chimps/caravana) with `aspire deploy` (publish mode builds its own graph: Frunchy, its Postgres and, with federation on by default, Megáfono, its gateway and its database; `Deploy:Federation=false` keeps the first two only). The parameters, the registry login and the one-time Caravana and Umbral setup are in [docs/run/install/caravana.md](docs/run/install/caravana.md) (published at [jjchiw.github.io/frunchy](https://jjchiw.github.io/frunchy/install/caravana/)); how the maintainers release and deploy their own instance is in [docs/maintainers/releasing.md](docs/maintainers/releasing.md).
 
 **The first account on a new deploy.** While there are no accounts, every start prints a one-time **setup invite** in the console output (feature 023). Open the app's logs (in Caravana: the app (`frunchy--production--frunchy`) > Logs, on the **`frunchy`** copy, not `pg`; with Docker, `docker logs`), copy the invite from the banner, sign in at `/signin`, and enter it on the sign-up page. That account becomes an operator, so from then on it creates invites in the browser on `/review/invites` (linked from `/account`). Choose the username you set as `root-operator` (`Parameters__root-operator`) to become the root as well, who can also open sign-up on `/review/settings`.
 
@@ -372,7 +376,7 @@ No Aspire, no Megáfono: Frunchy is a complete web app without federation (`Frun
 
 - **Health check**: `GET /healthz` answers `200 ok` while Frunchy can reach its database (one second at most) and `503 unavailable` otherwise, as plain text that is never cached, with no cookie and for any Host header. It never depends on Megáfono, MyAnimeList or a sign-in provider. Caravana and other orchestrators call it on the container's own address (port 8080 in the image).
 - **Encryption key** (`Frunchy:DataProtection:EncryptionKey`, base64 of 32 bytes: `openssl rand -base64 32`): the keys that protect session cookies and form tokens are stored in Postgres (`data_protection_keys`), so a restart, a release or a second copy keeps everyone signed in. This key encrypts them (AES-256-GCM), so a database backup alone can't forge a session. **The Production environment refuses to start without it**, and a value that isn't base64 of 32 bytes stops startup in every environment, naming the setting and never the value. Keep it in Bella and **back it up apart from the database**: losing it makes the stored keys unreadable and signs everyone out (nothing else is lost). Development, the AppHost and the tests run without it; the keys are then stored as plain XML. `Frunchy:DataProtection:KeysPath` is retired: setting it logs a warning and does nothing.
-- **CI and releases**: `.github/workflows/ci.yml` builds the solution and runs every test on each push and pull request. Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`: the same tests, then an image for `linux/amd64` and `linux/arm64` pushed to `ghcr.io/<owner>/frunchy:X.Y.Z` (never `latest`: pin a version or its digest, which the run's summary lists). The version is stamped into the app and named in its startup log. The deploy itself waits for Caravana's publisher ([`docs/deploy-caravana.md`](docs/deploy-caravana.md)).
+- **CI and releases**: `.github/workflows/ci.yml` builds the solution and runs every test on each push and pull request. Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`: the same tests, then an image for `linux/amd64` and `linux/arm64` pushed to `ghcr.io/<owner>/frunchy:X.Y.Z` (never `latest`: pin a version or its digest, which the run's summary lists). The version is stamped into the app and named in its startup log. The release pipeline and the deploy job are described in [`docs/maintainers/releasing.md`](docs/maintainers/releasing.md).
 
 ### Settings added by feature 016
 
@@ -512,7 +516,7 @@ Features are built through spec-kit (`specs/###-name/`), in this order:
 | 020 | **Say sign-up is by invitation, and let the root open it**: `/signin` shows a note and a dialog (invite mode only); the root sets the sign-up mode (`invite` or `open`) on `/review/settings` (404 for everyone else, recent sign-in, `signup_mode_changed` event); new table `instance_settings`, no config key | Implemented ([spec](specs/020-open-signup/open-signup.spec.md)) |
 | 023 | **The setup invite**: while there are no accounts, each web start prints a one-time invite in the console (a banner, never the logger); the account that signs up with it becomes an operator; a restart cancels the old one, an advisory lock and a 2-minute window keep two copies from competing; `Frunchy:SetupInvite:Enabled`; `invites.is_setup` by a guarded upgrade | Implemented ([spec](specs/023-setup-invite/setup-invite.spec.md)) |
 
-**Also in the backlog**: deploying the released image to Caravana with Bella Baxter, keyless and with no secrets in GitHub, the way Umbral does it; it waits for Caravana's Aspire publisher (feature 016 built the tests, the health check, the keys and the image). The recipe and what differs for Frunchy are in [`docs/deploy-caravana.md`](docs/deploy-caravana.md).
+**Also in the backlog**: deploying the released image to Caravana with Bella Baxter, keyless and with no secrets in GitHub, the way Umbral does it; it waits for Caravana's Aspire publisher (feature 016 built the tests, the health check, the keys and the image). The recipe and what differs for Frunchy are in [`docs/maintainers/releasing.md`](docs/maintainers/releasing.md).
 
 The questions that were open for 017 (what a profile covers, who sees it, how share links work, comments, taste compatibility, the fediverse and the setting) are decided in its [spec](specs/017-private-profiles/private-profiles.spec.md).
 
