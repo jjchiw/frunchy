@@ -10,6 +10,8 @@
 // Where a page comes from:
 //   docs/run/<path>.md   becomes the page <path> (docs/run/index.md is the home page)
 //   CHANGELOG.md         becomes the page reference/release-notes, titled "Release notes"
+// GitHub's alerts (`> [!WARNING]` alone on the first line of a blockquote, which GitHub
+// draws as a box) become Starlight's asides (`:::caution ... :::`), see alertsToAsides.
 // A source has no frontmatter and starts with `# Title`: the script writes the
 // title into the page's frontmatter and leaves the heading out of the body.
 //
@@ -135,6 +137,57 @@ function plainText(text) {
     .trim();
 }
 
+// GitHub's alert types and the Starlight aside each becomes.
+const ALERTS = { NOTE: 'note', IMPORTANT: 'note', TIP: 'tip', WARNING: 'caution', CAUTION: 'danger' };
+const ALERT_MARKER = /^(\s*)>\s*\[!([^\]]*)\]\s*$/;
+const QUOTE_LINE = /^(\s*)>[ \t]?(.*)$/;
+
+/**
+ * A page's lines with each GitHub alert turned into a Starlight aside. The marker `> [!TYPE]`
+ * (any case) must be alone on the first line of a blockquote; the blockquote's other lines lose
+ * their `>` and the aside ends where the blockquote does. Lines in fenced code and ordinary
+ * blockquotes are left alone. The new lines keep their source line numbers, so the link checks
+ * and the errors still point at the source. An alert inside a list item keeps the item's
+ * indentation, which is what GitHub needs and what the directive needs too.
+ */
+function alertsToAsides(rel, lines) {
+  const out = [];
+  const plain = (line, raw) => ({
+    ...line,
+    raw,
+    blanked: line.code ? raw : raw.replace(CODE_SPAN, (m) => ' '.repeat(m.length)),
+  });
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const m = line.code ? null : ALERT_MARKER.exec(line.raw);
+    const previous = lines[i - 1];
+    const startsQuote = !(previous && !previous.code && QUOTE_LINE.test(previous.raw));
+    if (!m || !startsQuote) {
+      out.push(line);
+      continue;
+    }
+    const type = m[2].trim().toUpperCase();
+    if (!(type in ALERTS)) {
+      fail(`${rel}:${line.n}`, `unknown alert type "${m[2]}" (use NOTE, TIP, IMPORTANT, WARNING or CAUTION)`);
+      out.push(line);
+      continue;
+    }
+    const indent = m[1];
+    out.push(plain(line, `${indent}:::${ALERTS[type]}`));
+    let j = i + 1;
+    for (; j < lines.length; j++) {
+      const next = lines[j];
+      const q = next.code ? null : QUOTE_LINE.exec(next.raw);
+      if (!q) break;
+      if (FENCE.test(q[2])) fail(`${rel}:${next.n}`, 'a fenced code block inside an alert is not supported');
+      out.push(plain(next, `${indent}${q[2]}`));
+    }
+    out.push({ ...plain(line, `${indent}:::`), n: lines[j - 1].n });
+    i = j - 1;
+  }
+  return out;
+}
+
 const sources = new Map();
 
 /** A source file: its lines and its headings, with the ids GitHub gives them. */
@@ -208,7 +261,7 @@ function addPage(rel, route, fixedTitle, edit) {
     title: fixedTitle ?? title,
     src,
     // The pages are lines 2 to the end: line 1 is the title.
-    lines: src.lines.filter((l) => l.n >= 2),
+    lines: alertsToAsides(rel, src.lines.filter((l) => l.n >= 2)),
     edit,
   });
 }

@@ -61,6 +61,9 @@ Restoring replaces the database, so the apps must not be using it.
 
 2. Replace the database and load the dump:
 
+   > [!CAUTION]
+   > This drops the live database. Make sure the backup you are about to restore is the one you want, and keep a dump of the current database until you have checked the restore.
+
    ```bash
    docker compose -f deploy/compose.yaml --env-file deploy/.env exec -T postgres dropdb -U frunchy frunchydb
    docker compose -f deploy/compose.yaml --env-file deploy/.env exec -T postgres createdb -U frunchy frunchydb
@@ -97,4 +100,4 @@ When Frunchy starts it reads the restored data. If the data-protection key was r
 
 Caravana dumps Postgres nightly to the backup destination you set, and with federation it dumps Megáfono's database too. Restoring, and the destination, are Caravana's. Read [Backups](https://cosmic-chimps.github.io/caravana/operate/backups/) and [Database backups](https://cosmic-chimps.github.io/caravana/operate/database-backups/) on its site.
 
-Caravana's backups hold the databases, not your secrets *(as of writing, not checked live)*. Keep `data-protection-key`, `db-password`, `megafono-master-key` and the other deploy secrets somewhere else, as described in [Install on Caravana](../install/caravana.md).
+Caravana's backups hold the database dumps, never the secret values. Keep `data-protection-key`, `db-password`, `megafono-master-key` and the other deploy secrets somewhere else, as described in [Install on Caravana](../install/caravana.md).

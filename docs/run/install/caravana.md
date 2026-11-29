@@ -14,7 +14,7 @@ This page covers what is specific to Frunchy when you deploy it to [Caravana](ht
 
 ## How the deploy works
 
-Frunchy's repository contains an Aspire AppHost, a small program that describes the whole app. `dotnet aspire deploy` runs it in publish mode. It builds the Frunchy image from your checkout, pushes it to a container registry you choose, sends the app to Caravana, waits until it is healthy and prints Caravana's warnings. Run it again and the same app is updated. The AppHost is the source of truth: if you change in the console something the AppHost describes, the next deploy replaces it. [The publisher](https://github.com/Cosmic-Chimps/aspire-hosting-caravana) documents the details.
+Frunchy's repository contains an Aspire AppHost, a small program that describes the whole app. `dotnet aspire deploy` runs it in publish mode. It builds the Frunchy image from your checkout, pushes it to a container registry you choose, sends the app to Caravana, waits until it is healthy and prints Caravana's warnings. Run it again and the same app is updated. The AppHost is the source of truth: if you change in the console something the AppHost describes, the next deploy replaces it. Each deploy replaces the app's variables and secrets as a whole, so a secret you add in the console and not in the AppHost is removed by the next `aspire deploy`. [The publisher](https://github.com/Cosmic-Chimps/aspire-hosting-caravana) documents the details.
 
 With federation on, which is the default, the app has five services:
 
@@ -73,7 +73,7 @@ Either of these works:
 
 Or answer the prompts when `aspire deploy` asks. A secrets manager such as Bella Baxter can hold the same `Parameters__<name>` values and hand them to the command; it is optional.
 
-Keep `data-protection-key`, `db-password` and the four `megafono-*` secrets somewhere safe that is not Caravana. Losing `data-protection-key` signs everyone out. Losing `db-password` means no way into the database. Caravana's backups hold the databases, not the secrets *(as of writing, not checked live)*.
+Keep `data-protection-key`, `db-password` and the four `megafono-*` secrets somewhere safe that is not Caravana. Losing `data-protection-key` signs everyone out. Losing `db-password` means no way into the database. Caravana's backups hold the database dumps, never the secret values.
 
 ### Plain settings
 
@@ -84,7 +84,7 @@ These are in `AppHost/appsettings.json`. Override them in the AppHost's user sec
 | `Caravana:Project` | `frunchy` | The Caravana project the app goes in. |
 | `Caravana:Environment` | `production` | The environment. |
 | `Deploy:Federation` | `true` | Deploy Megáfono, its gateway and its database, and turn federation on. `false` deploys Frunchy and Postgres only. |
-| `Caravana:ContainerNetwork` | `172.26.64.0/20` | The address range Frunchy and Megáfono trust for `X-Forwarded-*` headers inside Caravana. This is Frunchy's own setting, not a Caravana feature. See [Trusted addresses](#trusted-addresses). |
+| `Caravana:ContainerNetwork` | `172.26.64.0/20` | The address range Frunchy and Megáfono trust for `X-Forwarded-*` headers inside Caravana. This is Frunchy's own setting, not a Caravana feature. The default is the first server's network; see [Trusted addresses](#trusted-addresses) for more servers. |
 | `Megafono:ImageTag` | pinned in the file | The Megáfono and gateway release. Empty or `latest` is refused. |
 | `Deploy:ImageTag` | none | The tag of the Frunchy image you push. See [The image tag](#the-image-tag). |
 
@@ -93,11 +93,11 @@ These are in `AppHost/appsettings.json`. Override them in the AppHost's user sec
 ## Before the first deploy
 
 1. Log in to your registry on the machine you deploy from, for example `docker login ghcr.io`. The push uses that login.
-2. Let Caravana pull the image. It pulls from the same registry. On GitHub's registry, make the `frunchy` package public once it exists, or add pull credentials in Caravana under **Settings › Registries** *(as of writing, not checked live)*. With neither, the rollout waits until its 10-minute deadline and fails.
-3. If you use a deploy token (scoped to one app), create the project and the environment in Caravana first. A deploy token can't create them. A full token can. See [Projects and environments](https://cosmic-chimps.github.io/caravana/operate/projects/).
+2. Let Caravana pull the image. It pulls from the same registry. On GitHub's registry, make the `frunchy` package public once it exists, or add pull credentials in Caravana under **Settings › Registries** (an entry is a host or `host/path`, such as `ghcr.io/<owner>`; use a read-only token, because the credentials reach the app's container environment). With neither, the deploy is refused at once: Caravana looks the image up before it deploys anything, can't find it, and says to add credentials for the registry.
+3. If you use a deploy token (scoped to one app), create the project and the environment in Caravana first. A deploy token can't create them. A full token can. See [Projects and environments](https://cosmic-chimps.github.io/caravana/operate/projects/) and [deploy tokens](https://cosmic-chimps.github.io/caravana/deploy/ci/#deploy-tokens).
 4. Set the backup destination in **Settings › Backup storage**. Without one the deploy is refused. Postgres is dumped nightly at 03:00 UTC with 14 dumps kept, and with federation Megáfono's database is dumped at 03:30 UTC.
 5. Register Frunchy in your Umbral, as described under [Parameters](#parameters).
-6. Check that the pushed image is amd64. After the first push, `docker buildx imagetools inspect <image>:<tag>` must list `linux/amd64`. An arm64 image fails on the host with "exec format error" and the deploy reverts.
+6. Check that the pushed image is amd64. After the first push, `docker buildx imagetools inspect <image>:<tag>` must list `linux/amd64`. An arm64 image fails on the host with "exec format error". A copy that stays unhealthy for 3 minutes counts as unhealthy, and a rollout with no healthy copy after 10 minutes fails and goes back to the previous version. On a first deploy there is no previous version, so the app is left failed.
 
 ## Deploy
 
@@ -110,7 +110,7 @@ dotnet tool restore
 dotnet aspire deploy
 ```
 
-The tool restore installs the Aspire CLI that the repository pins. A globally installed Aspire 17 CLI works too. The deploy builds and pushes the image, creates or updates the app, and waits for it to be healthy. When it works, the app shows in the Caravana console as `<project>--<environment>--frunchy`, with its services running and healthy, and the domain answers over https.
+The tool restore installs the Aspire CLI that the repository pins. A globally installed Aspire 17 CLI works too. The deploy builds and pushes the image, creates or updates the app, and waits for it to be healthy. When it works, the console shows the app `frunchy` in your project and environment (its ID, which the API and tokens use, is `<project>--<environment>--frunchy`), with its services running and healthy, and the domain answers over https.
 
 To see what would be sent without deploying anything, run `aspire publish -o <dir>`. It writes a compose file and an `.env` and contacts nothing. The domain, health checks, backups and memory are sent in the request and aren't in that file.
 
@@ -120,7 +120,7 @@ The Frunchy image is pushed with the tag in `Deploy:ImageTag`. Without it, a dep
 
 ## The first account
 
-While Frunchy has no accounts, every start prints a one-time setup invite in the app's log. In the Caravana console open the app (`<project>--<environment>--frunchy`), then its **Logs** tab, and choose the **`frunchy`** service, not `pg`. The log range starts at the last 15 minutes, so widen it if the app started earlier. Copy the invite from the banner, open `/signin` on your domain, sign in with Umbral and enter the invite on the sign-up page. That account becomes an operator. Use the username you gave as `root-operator` to become the root operator too. See [First start](../operate/first-start.md).
+While Frunchy has no accounts, every start prints a one-time setup invite in the app's log. In the Caravana console open the app `frunchy` in your project and environment, then its **Logs** tab, and choose the **`frunchy`** service, not `pg`. The log range starts at the last 15 minutes, so widen it if the app started earlier. Copy the invite from the banner, open `/signin` on your domain, sign in with Umbral and enter the invite on the sign-up page. That account becomes an operator. Use the username you gave as `root-operator` to become the root operator too. See [First start](../operate/first-start.md).
 
 If you lost the invite, the console can run a command in the `frunchy` service: open the app's **Running** tab and use **Run a command** under the `frunchy` copy.
 
@@ -128,7 +128,7 @@ If you lost the invite, the console can run a command in the `frunchy` service: 
 dotnet /app/FrunchyBackend.dll invite-create
 ```
 
-That prints a normal invite once, which gives no operator rights. Every [operator command](../operate/cli.md) runs the same way. Running a command needs the **maintain** role, so a deploy token can't do it. There is no shell behind the box (quotes work, pipes and `&&` don't), and a command is stopped after 60 seconds.
+That prints a normal invite once, which gives no operator rights. Every [operator command](../operate/cli.md) runs the same way. Running a command needs the **maintain** role, so a deploy token can't do it. There is no shell behind the box (quotes work, pipes and `&&` don't), and a command is stopped after 60 seconds. The output is shown once and not kept, so copy the invite then.
 
 ## Federation
 
@@ -143,18 +143,18 @@ Before the first federated deploy:
 
 ### Trusted addresses
 
-Frunchy and Megáfono only believe `X-Forwarded-*` headers from addresses they trust. Inside one Caravana app the services reach each other by name, so Megáfono sees the gateway's own container address, which changes on every deploy and always sits in the container network's range. That range is `Caravana:ContainerNetwork`, and Frunchy and Megáfono trust it. The gateway trusts `10.99.0.1`, the address Caravana's own proxy uses to reach it on hosts made by Caravana's installer *(as of writing, not checked live)*.
+Frunchy and Megáfono only believe `X-Forwarded-*` headers from addresses they trust. Inside one Caravana app the services reach each other by name, so Megáfono sees the gateway's own container address, which changes on every deploy and always sits in the container network's range. That range is `Caravana:ContainerNetwork`, and Frunchy and Megáfono trust it. The gateway trusts `10.99.0.1`, the address Caravana's own proxy uses to reach it on hosts made by Caravana's installer.
 
-If your host's container network is not `172.26.64.0/20`, change `Caravana:ContainerNetwork`. Never add `172.26.64.1` to the range: traffic from other apps through a host port arrives as that address.
+`172.26.64.0/20` is the container network of a Caravana installation's first server. Each server added later has its own range inside `10.97.0.0/16`, and a service's copies can run on any server unless placement pins them. On a one-server installation keep the default. With more servers, add `10.97.0.0/16` to `Caravana:ContainerNetwork` (comma-separated), or keep the app on the first server. Never add `172.26.64.1` to the range: traffic from other apps through a host port arrives as that address.
 
-Two risks to know about, both because every app on a Caravana host shares one network *(as of writing, not checked live)*:
+Two risks to know about, both because Caravana doesn't isolate apps, or environments, from each other on the network:
 
-- A container of another app on the host can reach Megáfono or Frunchy directly and send its own `X-Forwarded-For`. It can then choose its rate-limit bucket and the address in the logs. It gets no session, sign-in or data from that.
-- Port 8081 has no domain, and its bearer token, `megafono-token`, is its only lock. Keep that token long and secret.
+- A container of another app can reach Megáfono or Frunchy directly and send its own `X-Forwarded-For`. It can then choose its rate-limit bucket and the address in the logs. It gets no session, sign-in or data from that.
+- Port 8081 has no domain, and its bearer token, `megafono-token`, is its only lock. Apps of the same project and environment can even reach it by name (see [connecting apps](https://cosmic-chimps.github.io/caravana/configure/connect-apps/)). Keep that token long and secret.
 
 ### Staying off
 
-Set `Deploy__Federation=false` in the environment of the deploy. The app is then `frunchy` with the domain, and `pg`. No Megáfono parameter is needed, and every federation route in Frunchy answers the plain 404. In that shape Frunchy trusts `10.99.0.1` for forwarded headers. Before you turn federation on again, check in Caravana that the `megafono-pg` volume is still there: its identities, and the master key that unlocks them, must come back with the same domain.
+Set `Deploy__Federation=false` in the environment of the deploy. The app is then `frunchy` with the domain, and `pg`. No Megáfono parameter is needed, and every federation route in Frunchy answers the plain 404. In that shape Frunchy trusts `10.99.0.1` for forwarded headers. Before you turn federation on again, check that the `megafono-pg` volume is still there: its identities, and the master key that unlocks them, must come back with the same domain. A volume that a deploy stops declaring is kept on the server and listed under **Operator › Servers ›** the server **› Space**, where someone could also delete it; declaring it again picks up the same volume. See [reclaiming space](https://cosmic-chimps.github.io/caravana/host/reclaim-space/).
 
 ### After the deploy
 

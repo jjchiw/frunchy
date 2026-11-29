@@ -83,7 +83,7 @@ export default defineConfig({
       // syntax colours. The colours around the code are Frunchy's own tokens
       // (see src/styles/frunchy.css), so they follow the theme with the page.
       expressiveCode: {
-        themes: ['github-dark-dimmed', 'github-light'],
+        themes: ['nord', 'github-light'],
         useStarlightUiThemeColors: false,
         styleOverrides: {
           codeBackground: 'var(--color-surface-container-lowest)',

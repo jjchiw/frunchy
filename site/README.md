@@ -47,6 +47,15 @@ Links are written as plain relative links, the way they work on GitHub, and the 
   directory there;
 - a link to `CHANGELOG.md` goes to the Release notes page.
 
+Sources use GitHub's alerts, which GitHub draws as a box and the script turns into Starlight's
+asides: `> [!TYPE]` alone on the first line of a blockquote, the rest of the blockquote as the body
+(Markdown and links work, and the links are rewritten and checked like any other). The types map
+`NOTE` and `IMPORTANT` to `:::note`, `TIP` to `:::tip`, `WARNING` to `:::caution` and `CAUTION` to
+`:::danger`, in any case; any other type fails the build with `source:line: unknown alert type`.
+Ordinary blockquotes and anything in fenced code are left alone, and a fenced code block inside an
+alert is refused. Use an alert only where something can't be undone or breaks for everyone (a lost
+key, a deletion, a dropped database), so that it stays rare enough to be read.
+
 ## Where things are
 
 | Path | What it is |

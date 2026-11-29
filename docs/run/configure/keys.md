@@ -20,7 +20,10 @@ The rules:
 
 ### If you lose it
 
-With the stored keys unreadable, everyone is signed out and has to sign in again. Browsers that opened a profile through a share link lose that access until they open the link again. Share links themselves keep working, because Frunchy stores only their hash in the database. No watch history, account, comment or setting is lost. People sign in again.
+> [!WARNING]
+> Without this key the stored keys can't be read, and everyone is signed out. Keep it in your secrets manager and back it up apart from the database.
+
+Browsers that opened a profile through a share link lose that access until they open the link again. Share links themselves keep working, because Frunchy stores only their hash in the database. No watch history, account, comment or setting is lost. People sign in again.
 
 Frunchy can't rotate this key for you. Treat a changed key as a lost key *(not tested)*.
 

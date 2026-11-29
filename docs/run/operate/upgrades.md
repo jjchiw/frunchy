@@ -73,4 +73,4 @@ Anything people did after the dump, such as comments and syncs, is gone with it.
 
 Deploy again with the new image tag. Check out the release you want from the repository (the image is built from your checkout), then run the same deploy command as the first time. Aspire builds the new image, pushes it and updates the same app. The database stays in its volume and the new version updates its own tables when it starts. Back up before you deploy, and read the release notes as above. The full steps are in [Install on Caravana](../install/caravana.md). Megáfono's and the gateway's versions are pinned in the AppHost and move with Frunchy's releases.
 
-If a deploy ends with the new copy unhealthy, Caravana reverts to the previous one *(as of writing, not checked live)*. That protects the running site, but not a database change the new version already made before it failed. Restore from a backup in that case.
+If no new copy becomes healthy within 10 minutes, the rollout fails and Caravana goes back to the previous version. That protects the running site, but not a database change the new version already made before it failed. Restore from a backup in that case.

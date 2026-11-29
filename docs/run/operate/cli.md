@@ -32,7 +32,9 @@ Open the app in the console, go to its **Running** tab, and find **Run a command
 dotnet /app/FrunchyBackend.dll user-list
 ```
 
-Caravana splits the line like a shell would, so quotes work (`user-create alice "Alice Example"`), but there is no shell behind it: pipes, redirects and `$VARIABLES` are not interpreted. The result appears once on the page that loads, with the exit code, output and errors, and is not kept. Running a command needs the **maintain** role on the app, and a command is cut off after 60 seconds. Both come from [Caravana's page on commands](https://cosmic-chimps.github.io/caravana/operate/commands/).
+Caravana splits the line like a shell would, so quotes work (`user-create alice "Alice Example"`), but there is no shell behind it: pipes, redirects and `$VARIABLES` are not interpreted. The result appears once on the page that loads, with the exit code, output and errors, and is not kept. Each of the two streams is cut at 64 KB, and the page says when it was, so a long `user-list` on a large instance may be cut. Running a command needs the **maintain** role on the app; a deploy token can't do it. A command is stopped after 60 seconds. The app must be running: a copy that isn't running has no form. With several copies of `frunchy`, any one will do, because they share the database.
+
+Caravana records that a command ran, its first word (`dotnet`), its exit code, who ran it and when, in the app's **Recent actions** and the audit log. It never keeps the arguments or the output, so an invite code or sync key a command prints isn't stored there. See [Caravana's page on commands](https://cosmic-chimps.github.io/caravana/operate/commands/).
 
 The deployed image starts Frunchy with `dotnet /app/FrunchyBackend.dll`, so the same path starts a command.
 
@@ -133,6 +135,9 @@ Queued 12 import(s) of 'alice' for reprocessing; the import worker rebuilds them
 Use it after a bug in how pages were read has been fixed. The worker of the running app does the work, so the app must be running. Exit codes: 0 queued, 1 wrong arguments, 2 unknown user.
 
 ### `user-delete <username> --yes`
+
+> [!CAUTION]
+> This deletes the person's account and their raw history, the pages the extension sent. There is no undo. If in doubt, back up first.
 
 Deletes the account and everything it owns: sign-in links, sync key, security history, all imports with their raw pages, watch history, comments, settings and share link. Without `--yes` it refuses and changes nothing. It can't be undone:
 
